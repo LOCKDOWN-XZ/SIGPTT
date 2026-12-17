@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Similitud{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">Control de similitud</div><h1>Registro externo de similitud</h1><p>El sistema registra el resultado obtenido fuera de SIGPTT; no integra una cuenta de Turnitin.</p></div></div>
+<div class="alert {{ 'alert-warning' if threshold is none else 'alert-info' }}"><i class="bi bi-exclamation-triangle me-2"></i>{% if threshold is none %}El umbral institucional aún no está configurado. Ningún control puede marcarse como aprobado.{% else %}Umbral configurado: <strong>{{ threshold }}%</strong>. Confirma este parámetro con la Escuela antes de tratarlo como oficial.{% endif %}</div>
+<div class="detail-grid">
+  <section class="panel-card">
+    <div class="panel-heading"><div><h2>Registrar resultado</h2><p>Sube el PDF como “Informe de similitud” en el expediente antes de registrarlo.</p></div></div>
+    <form method="post" action="{{ url_for('gestion.add_similarity') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3"><label class="form-label" for="case-select">Expediente</label><select class="form-select" name="expediente_id" id="case-select" required><option value="">Selecciona</option>{% for c in cases %}<option value="{{ c.id }}">{{ c.codigo }} · {{ c.bachiller.user.full_name }}</option>{% endfor %}</select></div>
+      <div class="mb-3"><label class="form-label" for="source-select">Documento revisado (opcional)</label><select class="form-select" name="documento_id" id="source-select"><option value="">No especificado</option>{% for d in document_options if d.tipo != 'Informe de similitud' %}<option value="{{ d.id }}" data-case-id="{{ d.expediente_id }}">{{ d.expediente.codigo }} · {{ d.tipo }} · v{{ d.version }}</option>{% endfor %}</select></div>
+      <div class="mb-3"><label class="form-label" for="evidence-select">Informe PDF de similitud (evidencia)</label><select class="form-select" name="evidencia_documento_id" id="evidence-select" required><option value="">Selecciona el PDF de evidencia</option>{% for d in document_options if d.tipo == 'Informe de similitud' %}<option value="{{ d.id }}" data-case-id="{{ d.expediente_id }}">{{ d.expediente.codigo }} · {{ d.nombre_original }} · v{{ d.version }}</option>{% endfor %}</select><div class="form-text">La evidencia queda vinculada al resultado y conserva los permisos privados del expediente.</div></div>
+      <div class="row g-3"><div class="col-6"><label class="form-label">Similitud (%)</label><input class="form-control" type="number" min="0" max="100" step="0.1" name="porcentaje" required></div><div class="col-6"><label class="form-label">Fecha de evaluación</label><input class="form-control" type="date" name="fecha" value="{{ today }}" required></div></div>
+      <div class="my-3"><label class="form-label">Observaciones</label><textarea class="form-control" name="observaciones" rows="3" maxlength="2000"></textarea></div>
+      <button class="btn btn-primary">Guardar evaluación</button>
+    </form>
+  </section>
+  <section class="panel-card"><div class="panel-heading"><div><h2>Historial</h2><p>Resultados y archivos de evidencia</p></div></div><div class="table-responsive"><table class="table"><thead><tr><th>Expediente</th><th>Porcentaje</th><th>Fecha</th><th>Umbral</th><th>Evidencia</th><th>Responsable</th></tr></thead><tbody>
+    {% for s in rows %}<tr><td><a href="{{ url_for('expedientes.detail',case_id=s.expediente_id) }}">{{ s.expediente.codigo }}</a></td><td><strong>{{ '%.1f'|format(s.porcentaje) }}%</strong></td><td>{{ s.fecha_evaluacion.strftime('%d/%m/%Y') }}</td><td>{% if threshold is none %}<span class="status-pill status-amber">Pendiente</span>{% else %}<span class="status-pill {{ 'status-green' if s.porcentaje<=threshold else 'status-rose' }}">{{ 'Cumple' if s.porcentaje<=threshold else 'Supera' }}</span>{% endif %}</td><td>{% if s.evidencia_documento %}<a href="{{ url_for('expedientes.view_document',document_id=s.evidencia_documento.id) }}" target="_blank" rel="noopener">Ver PDF</a>{% else %}<span class="text-muted">Sin archivo vinculado</span>{% endif %}</td><td>{{ s.evaluado_por.full_name }}</td></tr>{% else %}<tr><td colspan="6">No hay resultados registrados.</td></tr>{% endfor %}
+  </tbody></table></div></section>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+const caseSelect=document.getElementById('case-select');
+const linkedSelects=[document.getElementById('source-select'),document.getElementById('evidence-select')];
+function filterDocuments(){const selected=caseSelect.value;for(const select of linkedSelects){for(const option of select.options){if(option.dataset.caseId){option.hidden=!!selected&&option.dataset.caseId!==selected;option.disabled=!!selected&&option.dataset.caseId!==selected;}}if(select.selectedOptions[0]?.disabled)select.value='';}}
+caseSelect.addEventListener('change',filterDocuments);filterDocuments();
+</script>{% endblock %}

@@ -1,0 +1,37 @@
+# Secrets and local configuration
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local database, backups and private uploaded files
+instance/*.sqlite
+instance/*.db
+instance/backups/
+instance/private_uploads/*
+!instance/private_uploads/.gitkeep
+!instance/private_uploads/muestra-*.pdf
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+
+# Academic deliverables kept outside the software repository scope
+docs/articulo/
+docs/informe/
+docs/memoria/
+docs/manual/
+docs/poster/
+docs/planificacion/
+docs/evidencias/capturas/
+docs/evidencias/verificacion_fases.md
+docs/matriz_requisitos.md
+docs/guion_sustentacion.md
+docs/guion_demo_video.md
+docs/commits_sugeridos.md
